@@ -1,0 +1,7 @@
+# Copy to config/local.yaml and keep only the lines you want to change.
+inference:
+  num_threads: 8          # number of physical CPU cores is a good start
+noise_experiment:
+  n_recordings: 60
+statistics:
+  bootstrap_samples: 5000
