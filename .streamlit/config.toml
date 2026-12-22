@@ -43,9 +43,7 @@ url = "app/static/ibm-plex-sans-devanagari-devanagari-500-normal.woff2"
 weight = 500
 
 [server]
-address = "localhost"            # reachable from this computer only
 enableStaticServing = true
-headless = false
 maxUploadSize = 500
 
 [browser]

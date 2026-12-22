@@ -58,5 +58,6 @@ Your upload    ──> uploads.py  ──┘            │
 - Models are checked by SHA-256 and unpacked in a temporary folder, so a broken download is never used.
 - Uploaded files are stored under generated names. Uploaded names never become paths.
 - Exports neutralize text that a spreadsheet would run as a formula.
-- The application listens on `localhost` only.
+- `run_app.bat` starts the application on `localhost` only, so other computers cannot reach it.
+- On a public server each visitor gets a private temporary folder. Uploads and reviews go to a copy of the database in that folder, and the shipped results never change.
 - Page data is cached and refreshed when the database file changes.

@@ -12,7 +12,7 @@ stem = re.sub(r"\W+", "_", s.dataset.lower()).strip("_")
 natural_errors = s.all_errors[(s.all_errors["dataset"] == s.dataset) & (s.all_errors["condition"] == "natural")]
 
 
-@st.cache_data(show_spinner="Building the file", max_entries=6)
+@st.cache_data(show_spinner="Building the file", max_entries=6, ttl="1h")
 def build(kind: str, stamp: tuple, dataset: str, model: str, language: str) -> bytes:
     if kind == "pdf":
         return reports.to_pdf(s.dataset_results, natural_errors, s.all_results[s.all_results["dataset"] == dataset], model, language)
