@@ -24,7 +24,7 @@ The first start installs the packages into a private `.venv` folder, which takes
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m pip install --no-deps -e .
-.venv\Scripts\python -m streamlit run app\main.py
+.venv\Scripts\python -m streamlit run app\main.py --server.address localhost
 ```
 
 On macOS and Linux use `python3.12` and `.venv/bin/python`.
@@ -78,11 +78,23 @@ Open **Use your own dataset** at the top of the menu. When it finishes, every an
 | Transcripts and the output of another system | WER, CER, full error analysis, no audio needed |
 | Audio only | Transcription and audio quality. **No accuracy**, because there is nothing to compare with |
 
-Audio can be WAV, FLAC, MP3 or OGG. Transcripts come as CSV, TSV or Excel with any column names: you match the columns on the page. Each problem is listed with its row number. An optional group column (accent, speaker, device) becomes a comparison on the Performance page. Files stay on your computer.
+Audio can be WAV, FLAC, MP3 or OGG. Transcripts come as CSV, TSV or Excel with any column names: you match the columns on the page. Each problem is listed with its row number. An optional group column (accent, speaker, device) becomes a comparison on the Performance page. On your own computer, files stay there.
 
 Quiet recordings are amplified when you play them. The files, the measurements and the transcriptions are not changed.
 
 The first transcription with a model downloads it from GitHub: tiny 116 MB, base 208 MB, small 639 MB, turbo 564 MB.
+
+## Put it online for free
+
+The application runs on [Streamlit Community Cloud](https://share.streamlit.io) without changes: sign in with GitHub, choose **Create app**, select this repository, branch `main` and file `app/main.py`, and choose Python 3.12 or 3.13 under **Advanced settings**.
+
+An online copy behaves differently in three ways, because strangers share one small server:
+
+- Each visitor's uploads and reviews go to a private temporary folder, which is deleted after they leave. The shipped results never change.
+- Only tiny and base are offered for transcription, up to 10 minutes of audio at a time and one visitor at a time. Change this under `hosted` in `config/default.yaml`.
+- The free service puts the application to sleep when nobody visits. The first visitor then wakes it with one click and waits a moment.
+
+On another host, set the environment variable `ASR_HOSTED=1`.
 
 ## Dataset and licences
 
@@ -133,7 +145,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for modules and decisions, and 
 
 ## Tests
 
-Double-click `scripts\run_tests.bat`, or run `python -m pytest`. The 150 tests cover normalization, alignment, metrics, taxonomy, audio, statistics, uploads, exports and every page. WER and CER are checked against an exhaustive search and against the independent jiwer library. Tests run on a copy of the database. One test transcribes real audio and is skipped until the base model is downloaded.
+Double-click `scripts\run_tests.bat`, or run `python -m pytest`. The 155 tests cover normalization, alignment, metrics, taxonomy, audio, statistics, uploads, exports and every page. WER and CER are checked against an exhaustive search and against the independent jiwer library. Tests run on a copy of the database. One test transcribes real audio and is skipped until the base model is downloaded.
 
 ## Limitations
 
@@ -159,6 +171,6 @@ Double-click `scripts\run_tests.bat`, or run `python -m pytest`. The 150 tests c
 | "Python 3.12 or newer was not found" | Install Python from python.org, then run `run_app.bat` again |
 | Windows SmartScreen blocks the .bat file | Choose "More info", then "Run anyway", or use the manual installation |
 | Installation stops with a network error | Run `scripts\setup_windows.bat` again. Finished downloads are reused |
-| Port 8501 is in use | `.venv\Scripts\python -m streamlit run app\main.py --server.port 8502` |
+| Port 8501 is in use | `.venv\Scripts\python -m streamlit run app\main.py --server.address localhost --server.port 8502` |
 | `DLL load failed` when transcribing | Install the [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe) |
 | Transcription is slow | Choose base, or raise `num_threads` in `config/local.yaml` |

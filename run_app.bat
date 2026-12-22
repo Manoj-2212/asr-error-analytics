@@ -6,5 +6,5 @@ if not exist ".venv\Scripts\python.exe" (
 )
 if not exist ".venv\Scripts\python.exe" exit /b 1
 echo Opening ASR Error Analytics in your browser. Close this window to stop it.
-".venv\Scripts\python.exe" -m streamlit run app\main.py
+".venv\Scripts\python.exe" -m streamlit run app\main.py --server.address localhost
 pause

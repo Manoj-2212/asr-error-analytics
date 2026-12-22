@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import html
 import io
+import tempfile
+from pathlib import Path
+from urllib.parse import urlparse
 
 import pandas as pd
 import soundfile as sf
@@ -11,7 +14,7 @@ import streamlit as st
 from asr_analytics import analysis, insights, stats
 from asr_analytics.audio import AudioError, listening_copy, load_audio
 from asr_analytics.charts import KIND_COLORS
-from asr_analytics.config import path
+from asr_analytics.config import hosted, path, use_workspace
 from asr_analytics.datasets import resolve
 from asr_analytics.insights import model_label
 from asr_analytics.languages import language_name
@@ -46,16 +49,32 @@ h1 {letter-spacing: -0.015em;}
 """
 
 
+def is_hosted() -> bool:
+    """True when the app is reached over the internet or a network instead of on the visitor's own computer."""
+    host = urlparse(st.context.url or "").hostname
+    return hosted() or host not in (None, "localhost", "127.0.0.1", "::1")
+
+
+def open_workspace() -> None:
+    """On a hosted copy, give each visitor a private folder. It is deleted when Streamlit discards their session."""
+    if not is_hosted():
+        use_workspace(None)
+        return
+    if "workspace" not in st.session_state:
+        st.session_state["workspace"] = tempfile.TemporaryDirectory(prefix="asr_visitor_", ignore_cleanup_errors=True)
+    use_workspace(Path(st.session_state["workspace"].name))
+
+
 def _db_stamp() -> tuple:
-    """Changes whenever the database file changes, which invalidates every cached table."""
+    """Changes whenever the database file changes, which invalidates every cached table. The path keeps visitors apart."""
     p = path("database")
     if not p.exists():
-        return (0, 0)
+        return (str(p), 0, 0)
     s = p.stat()
-    return (s.st_mtime_ns, s.st_size)
+    return (str(p), s.st_mtime_ns, s.st_size)
 
 
-@st.cache_data(show_spinner="Loading results")
+@st.cache_data(show_spinner="Loading results", max_entries=6, ttl="1h")
 def _tables(stamp: tuple) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     return analysis.load_recordings(), analysis.load_results(), analysis.load_errors()
 
@@ -65,7 +84,7 @@ def tables() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     return _tables(_db_stamp())
 
 
-@st.cache_data(show_spinner="Computing statistics")
+@st.cache_data(show_spinner="Computing statistics", max_entries=300, ttl="1h")
 def cached(name: str, stamp: tuple, *frames_and_args, **kwargs):
     func = getattr(analysis, name, None) or getattr(stats, name, None) or getattr(insights, name)
     return func(*frames_and_args, **kwargs)
@@ -137,7 +156,7 @@ def require_results(scope: Scope) -> None:
         st.stop()
 
 
-@st.cache_data(show_spinner=False, max_entries=30)
+@st.cache_data(show_spinner=False, max_entries=30, ttl="1h")
 def _louder(file: str, stamp: int) -> tuple[bytes, float]:
     samples, rate = load_audio(file)
     louder, gain = listening_copy(samples, rate)

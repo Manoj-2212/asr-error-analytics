@@ -182,7 +182,7 @@ def dataset_name(label: str) -> str:
 
 
 def _folder(dataset: str) -> Path:
-    return path("data_dir") / "uploads" / hashlib.sha256(dataset.encode()).hexdigest()[:10]
+    return path("uploads_dir") / hashlib.sha256(dataset.encode()).hexdigest()[:10]
 
 
 def remove(dataset: str) -> None:

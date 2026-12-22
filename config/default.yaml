@@ -2,6 +2,7 @@
 # Copy to config/local.yaml and change only the keys you need: local values win.
 paths:
   data_dir: data
+  uploads_dir: data/uploads
   models_dir: models
   database: data/asr_analytics.db
   log_file: logs/asr_analytics.log
@@ -34,6 +35,12 @@ fleurs:
     en_us: 240
     es_419: 150
     hi_in: 150
+
+hosted:                       # limits for a public copy on a small free server (about 2.7 GB of memory)
+  models: [whisper-tiny-int8, whisper-base-int8]
+  num_threads: 2
+  max_file_mb: 25
+  max_total_minutes: 10
 
 noise_experiment:
   language: en

@@ -13,6 +13,7 @@ import ui  # noqa: E402
 st.set_page_config(page_title="ASR Error Analytics", page_icon=":material/graphic_eq:", layout="wide")
 st.markdown(ui.CSS, unsafe_allow_html=True)
 st.logo(str(ROOT / "app" / "static" / "logo.svg"), size="large")
+ui.open_workspace()
 V = "views"
 st.navigation({
     "": [

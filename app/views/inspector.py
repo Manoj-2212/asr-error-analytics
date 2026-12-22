@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 import ui
 
+from asr_analytics.config import prepare_changes
 from asr_analytics.errors import CATEGORIES, TAXONOMY, classify
 from asr_analytics.insights import model_label, pct
 from asr_analytics.metrics import evaluate_pair
@@ -76,6 +77,7 @@ if records:
             if st.form_submit_button("Save review"):
                 rec = records[pick]
                 final = rec.category if verdict == "Automatic label is right" else verdict
+                prepare_changes()
                 with connect() as con:
                     con.execute("INSERT OR REPLACE INTO reviews VALUES (?,?,?,?,?)",
                                 (int(row.transcription_id), rec.op_index, rec.category, final, now()))

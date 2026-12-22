@@ -3,8 +3,8 @@ import streamlit as st
 import ui
 
 from asr_analytics import pipeline
-from asr_analytics.config import load_config
-from asr_analytics.engine import EngineError, download_model, is_downloaded
+from asr_analytics.config import load_config, prepare_changes
+from asr_analytics.engine import BUSY, EngineError, download_model, is_downloaded
 from asr_analytics.insights import model_label
 from asr_analytics.languages import LANGUAGES, language_name
 from asr_analytics.store import query
@@ -19,11 +19,27 @@ from asr_analytics.uploads import (
     validate_rows,
 )
 
-MODELS = list(load_config()["models"])
+HOSTED = ui.is_hosted()
+LIMITS = load_config()["hosted"]
+MODELS = LIMITS["models"] if HOSTED else list(load_config()["models"])
 
 
 def model_name(m: str) -> str:
     return model_label(m) + ("" if is_downloaded(m) else " (will be downloaded)")
+
+
+def run_models(models: list[str], dataset: str, before=lambda: None) -> list[str]:
+    """Download what is missing, call `before`, then transcribe. Visitors of a hosted copy take turns."""
+    waiting = st.empty()
+    while not BUSY.acquire(timeout=1):       # updating the page stops this loop when the visitor has left
+        waiting.info("Another transcription is running. Yours starts when it is finished.")
+    try:
+        waiting.empty()
+        fetch(models)
+        before()
+        return transcribe(models, dataset)
+    finally:
+        BUSY.release()
 
 
 def fetch(models: list[str]) -> None:
@@ -40,7 +56,7 @@ def transcribe(models: list[str], dataset: str) -> list[str]:
     for m in models:
         bar = st.progress(0.0, f"{model_label(m)}: starting")
         _, failed = pipeline.transcribe_pending(
-            m, dataset, progress=lambda i, n, _, m=m, bar=bar: bar.progress(i / n, f"{model_label(m)}: transcribed {i} of {n}. Finished files are already saved."))
+            m, dataset, num_threads=LIMITS["num_threads"] if HOSTED else None, progress=lambda i, n, _, m=m, bar=bar: bar.progress(i / n, f"{model_label(m)}: transcribed {i} of {n}. Finished files are already saved."))
         failures += [f"{model_label(m)}: {f}" for f in failed]
     pipeline.evaluate_all()
     return failures
@@ -61,7 +77,11 @@ def show_done(dataset: str, language: str, scored: bool) -> None:
 
 st.title("Use your own dataset")
 st.markdown('<p class="lede">Add your recordings and what was said in them. The app transcribes the audio, finds the mistakes and shows your results on every page. '
-            'Files stay on this computer.</p>', unsafe_allow_html=True)
+            + ("Your files go to the server that runs this page. Other visitors cannot see them, and they are deleted after you leave. "
+               "Please do not upload confidential recordings." if HOSTED else "Files stay on this computer.") + "</p>", unsafe_allow_html=True)
+if HOSTED:
+    st.caption(f"This online copy offers the two smallest Whisper models and up to {LIMITS['max_total_minutes']} minutes of audio at a time. "
+               "The version you install on your own computer has every model and no such limit.")
 
 own = query("SELECT dataset, language, COUNT(*) AS n, COUNT(audio_path) AS audio, COUNT(reference) AS refs FROM recordings "
             "WHERE dataset LIKE ? GROUP BY dataset, language ORDER BY dataset", [PREFIX + "%"])
@@ -78,8 +98,7 @@ if len(own):
             extra = st.multiselect("Models to add", left, format_func=model_name)
             if extra and st.button("Transcribe with these models"):
                 try:
-                    fetch(extra)
-                    problems = transcribe(extra, entry["dataset"])
+                    problems = run_models(extra, entry["dataset"])
                 except EngineError as exc:
                     st.error(str(exc))
                     st.stop()
@@ -104,7 +123,8 @@ if language not in ("en", "es", "hi"):
 
 files, table_file = [], None
 if mode != "text_only":
-    files = st.file_uploader("Audio files", type=["wav", "flac", "mp3", "ogg"], accept_multiple_files=True) or []
+    files = st.file_uploader("Audio files", type=["wav", "flac", "mp3", "ogg"], accept_multiple_files=True,
+                             max_upload_size=LIMITS["max_file_mb"] if HOSTED else None) or []
 if mode != "audio_only":
     table_file = st.file_uploader("Transcript table (.csv, .tsv or .xlsx)", type=["csv", "tsv", "xlsx"],
                                   help="One row per recording. Column names are up to you: you match them in the next step.")
@@ -166,21 +186,23 @@ else:
     seconds = sum(audio[n][1]["duration_s"] for n in rows["audio"])
     st.markdown(f"**{len(rows)} recordings**, {seconds / 60:.1f} minutes of audio, are ready."
                 + ("" if mode == "scored" else " **No accuracy will be reported.**"))
+    if HOSTED and seconds > LIMITS["max_total_minutes"] * 60:
+        st.error(f"This online copy accepts up to {LIMITS['max_total_minutes']} minutes of audio at a time. Remove some files.")
+        st.stop()
 if st.button("Start", type="primary"):
     try:
         if mode == "text_only" and not system.strip():
             raise UploadError("Enter the name of the system.")
         if mode != "text_only" and not models:
             raise UploadError("Choose at least one Whisper model.")
+        prepare_changes()
         dataset = dataset_name(name)
         if mode == "text_only":
             register(dataset, rows, language, system=system.strip())
             pipeline.evaluate_all()
             failures = []
         else:
-            fetch(models)
-            register(dataset, rows, language, audio)
-            failures = transcribe(models, dataset)
+            failures = run_models(models, dataset, before=lambda: register(dataset, rows, language, audio))
     except (UploadError, EngineError) as exc:
         st.error(str(exc))
         st.stop()

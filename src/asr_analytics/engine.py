@@ -5,6 +5,7 @@ import hashlib
 import shutil
 import tarfile
 import tempfile
+import threading
 import time
 import urllib.request
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from .audio import resample, split_chunks
 from .config import get_logger, load_config, path
 
 log = get_logger("engine")
+BUSY = threading.Lock()        # held while downloading or transcribing: one model in memory at a time
 
 
 class EngineError(RuntimeError):
