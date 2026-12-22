@@ -1,0 +1,51 @@
+# ASR Error Analytics configuration.
+# Copy to config/local.yaml and change only the keys you need: local values win.
+paths:
+  data_dir: data
+  models_dir: models
+  database: data/asr_analytics.db
+  log_file: logs/asr_analytics.log
+
+audio:
+  sample_rate: 16000          # Whisper's native input rate
+  max_chunk_seconds: 28       # Whisper sees at most 30 s; longer audio is cut at quiet points
+
+inference:
+  num_threads: 4
+  # sherpa-onnx stops decoding after 6 tokens per second of audio by default. Hindi needs
+  # far more (Devanagari is encoded in bytes), so the default silently truncates transcripts.
+  max_tokens_per_second: 100
+  max_context_tokens: 440
+
+models:                       # Whisper weights exported to ONNX by the k2-fsa/sherpa-onnx project
+  whisper-tiny-int8:   {size: tiny,  precision: int8, params_m: 39,  sha256: c46116994e539aa165266d96b325252728429c12535eb9d8b6a2b10f129e66b1}
+  whisper-base-int8:   {size: base,  precision: int8, params_m: 74,  sha256: 911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de}
+  whisper-base-fp32:   {size: base,  precision: fp32, params_m: 74,  sha256: 911b2083efd7c0dca2ac3b358b75222660dc09fb716d64fbfc417ba6c99ff3de}
+  whisper-small-int8:  {size: small, precision: int8, params_m: 244, sha256: 486a46afbb7ba798507190ffe02fea2dd726049af212e774537efac6afb210a6}
+  whisper-turbo-int8:  {size: turbo, precision: int8, params_m: 809, sha256: b11acbbcd660b44a8e0df33724feb5aaa709cf65668f2823d59f656312544f22}
+model_url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-{size}.tar.bz2"
+
+fleurs:
+  url: "https://storage.googleapis.com/xtreme_translations/FLEURS102/{config}.tar.gz"
+  split: test
+  seed: 20261222
+  max_seconds: 28
+  sample:                     # one recording per unique sentence, balanced by speaker gender
+    en_us: 240
+    es_419: 150
+    hi_in: 150
+
+noise_experiment:
+  language: en
+  n_recordings: 40
+  snr_db: [20, 10, 5, 0]
+  noise_types: [pink, babble]
+  models: [whisper-base-int8, whisper-small-int8]
+  seed: 7
+
+statistics:
+  bootstrap_samples: 2000
+  confidence: 0.95
+  alpha: 0.05
+  min_group_size: 10
+  seed: 42

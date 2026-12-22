@@ -1,0 +1,55 @@
+[theme]
+base = "dark"
+primaryColor = "#3fb8a5"
+backgroundColor = "#101113"
+secondaryBackgroundColor = "#17191c"
+textColor = "#eceae6"
+borderColor = "#2a2d31"
+font = "Plex, 'Plex Devanagari', 'Segoe UI', sans-serif"
+headingFont = "Plex, 'Segoe UI', sans-serif"
+codeFont = "'Plex Mono', Consolas, monospace"
+headingFontWeights = [600, 600, 600]
+headingFontSizes = ["1.9rem", "1.3rem", "1.05rem"]
+baseRadius = "6px"
+showWidgetBorder = true
+
+[[theme.fontFaces]]
+family = "Plex"
+url = "app/static/ibm-plex-sans-latin-400-normal.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "Plex"
+url = "app/static/ibm-plex-sans-latin-500-normal.woff2"
+weight = 500
+[[theme.fontFaces]]
+family = "Plex"
+url = "app/static/ibm-plex-sans-latin-600-normal.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "Plex Mono"
+url = "app/static/ibm-plex-mono-latin-400-normal.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "Plex Mono"
+url = "app/static/ibm-plex-mono-latin-500-normal.woff2"
+weight = 500
+[[theme.fontFaces]]
+family = "Plex Devanagari"
+url = "app/static/ibm-plex-sans-devanagari-devanagari-400-normal.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "Plex Devanagari"
+url = "app/static/ibm-plex-sans-devanagari-devanagari-500-normal.woff2"
+weight = 500
+
+[server]
+address = "localhost"            # reachable from this computer only
+enableStaticServing = true
+headless = false
+maxUploadSize = 500
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
